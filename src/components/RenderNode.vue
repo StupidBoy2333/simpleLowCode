@@ -10,6 +10,7 @@
       v-else-if="node.type === 'button'"
       :type="node.props.type"
       :style="node.props.style"
+      @click="runEvent('click')"
     >
       {{ node.props.text }}
     </el-button>
@@ -26,6 +27,7 @@
       :src="node.props.src"
       :fit="node.props.fit"
       :style="node.props.style"
+      @click="runEvent('click')"
     />
 
     <el-card
@@ -33,6 +35,7 @@
       :header="node.props.header"
       :shadow="node.props.shadow"
       :style="node.props.style"
+      @click="runEvent('click')"
     >
       <render-node
         v-for="child in node.children || []"
@@ -40,6 +43,8 @@
         :node="child"
       />
     </el-card>
+
+    <div v-else @click="runEvent('click')"></div>
   </div>
 </template>
 
@@ -55,5 +60,17 @@ const model = ref('');
 watchEffect(() => {
   model.value = props.node.props.modelValue || '';
 });
+
+const runEvent = (eventName: 'click') => {
+  const handler = props.node.props?.events?.[eventName];
+  if (!handler) return;
+  try {
+    // 提供简单上下文，避免随意访问全局
+    const fn = new Function('ctx', handler);
+    fn({ node: props.node });
+  } catch (err) {
+    console.error('事件执行失败', err);
+  }
+};
 </script>
 

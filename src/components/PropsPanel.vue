@@ -74,6 +74,19 @@
       </template>
 
       <el-divider />
+      <h4>事件</h4>
+      <el-form-item label="点击事件">
+        <el-input
+          type="textarea"
+          rows="4"
+          v-model="form.events.click"
+          placeholder="示例：alert('clicked'); 或 console.log(ctx.node)"
+          @change="sync"
+        />
+        <p class="tip">运行时在点击组件时执行，ctx = { node }。</p>
+      </el-form-item>
+
+      <el-divider />
       <h4>通用样式</h4>
       <el-form-item label="颜色">
         <div class="style-row">
@@ -111,7 +124,7 @@ import { useSchemaStore } from '../store/schema';
 const store = useSchemaStore();
 const { selectedNode } = storeToRefs(store);
 
-const form = reactive<Record<string, any>>({ style: {} });
+const form = reactive<Record<string, any>>({ style: {}, events: {} });
 const fits = ['fill', 'contain', 'cover', 'none', 'scale-down'];
 
 watch(
@@ -120,9 +133,14 @@ watch(
     if (val) {
       // reset form to avoid残留
       Object.keys(form).forEach((k) => delete (form as any)[k]);
-      const next = { ...val.props, style: { ...(val.props.style || {}) } };
+      const next = {
+        ...val.props,
+        style: { ...(val.props.style || {}) },
+        events: { ...(val.props.events || {}) }
+      };
       Object.assign(form, next);
       if (!form.style) form.style = {};
+      if (!form.events) form.events = {};
     }
   },
   { immediate: true }
@@ -132,7 +150,8 @@ const sync = () => {
   if (selectedNode.value) {
     store.updateNodeProps(selectedNode.value.id, {
       ...form,
-      style: { ...(form.style || {}) }
+      style: { ...(form.style || {}) },
+      events: { ...(form.events || {}) }
     });
   }
 };
@@ -147,6 +166,11 @@ const sync = () => {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+.tip {
+  color: #909399;
+  font-size: 12px;
+  margin: 4px 0 0;
 }
 </style>
 
