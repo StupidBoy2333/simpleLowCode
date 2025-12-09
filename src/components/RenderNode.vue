@@ -1,55 +1,31 @@
 <template>
-  <div>
-    <component v-if="node.type === 'title'" :is="`h${node.props.level || 3}`" :style="node.props.style">
+  <component
+    :is="resolvedComponent"
+    v-bind="componentProps"
+    v-on="componentListeners"
+  >
+    <template v-if="node.type === 'button'" #default>
       {{ node.props.text }}
-    </component>
-
-    <div v-else-if="node.type === 'text'" :style="node.props.style">{{ node.props.text }}</div>
-
-    <el-button
-      v-else-if="node.type === 'button'"
-      :type="node.props.type"
-      :style="node.props.style"
-      @click="runEvent('click')"
-    >
+    </template>
+    <template v-else-if="node.type === 'title'" #default>
       {{ node.props.text }}
-    </el-button>
-
-    <el-input
-      v-else-if="node.type === 'input'"
-      v-model="model"
-      :placeholder="node.props.placeholder"
-      :style="node.props.style"
-    />
-
-    <el-image
-      v-else-if="node.type === 'image'"
-      :src="node.props.src"
-      :fit="node.props.fit"
-      :style="node.props.style"
-      @click="runEvent('click')"
-    />
-
-    <el-card
-      v-else-if="node.type === 'container'"
-      :header="node.props.header"
-      :shadow="node.props.shadow"
-      :style="node.props.style"
-      @click="runEvent('click')"
-    >
+    </template>
+    <template v-else-if="node.type === 'text'" #default>
+      {{ node.props.text }}
+    </template>
+    <template v-else-if="node.type === 'container'" #default>
       <render-node
         v-for="child in node.children || []"
         :key="child.id"
         :node="child"
       />
-    </el-card>
-
-    <div v-else @click="runEvent('click')"></div>
-  </div>
+    </template>
+  </component>
 </template>
 
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
+import { ElButton, ElCard, ElImage, ElInput } from 'element-plus';
 import type { LowcodeNode } from '../store/schema';
 
 const props = defineProps<{
@@ -72,5 +48,58 @@ const runEvent = (eventName: 'click') => {
     console.error('事件执行失败', err);
   }
 };
+
+const resolvedComponent = computed(() => {
+  switch (props.node.type) {
+    case 'button':
+      return ElButton;
+    case 'input':
+      return ElInput;
+    case 'image':
+      return ElImage;
+    case 'container':
+      return ElCard;
+    case 'title':
+      return `h${props.node.props.level || 3}`;
+    case 'text':
+      return 'div';
+    default:
+      return 'div';
+  }
+});
+
+const componentProps = computed(() => {
+  const base = { style: props.node.props.style || {} };
+  switch (props.node.type) {
+    case 'button':
+      return { ...base, type: props.node.props.type };
+    case 'input':
+      return {
+        ...base,
+        modelValue: model.value,
+        placeholder: props.node.props.placeholder,
+        'onUpdate:modelValue': (val: string) => {
+          model.value = val;
+        }
+      };
+    case 'image':
+      return { ...base, src: props.node.props.src, fit: props.node.props.fit };
+    case 'container':
+      return { ...base, header: props.node.props.header, shadow: props.node.props.shadow };
+    case 'title':
+      return base;
+    case 'text':
+      return base;
+    default:
+      return base;
+  }
+});
+
+const componentListeners = computed(() => {
+  const listeners: Record<string, any> = {};
+  // 当前示例仅做 click 事件演示，可扩展其他事件类型
+  listeners.click = () => runEvent('click');
+  return listeners;
+});
 </script>
 
